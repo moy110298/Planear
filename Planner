@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organizador de Tareas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .ios-app-container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        @media (min-height: 700px) {
+             .ios-app-container {
+                height: calc(100vh - 40px);
+                max-height: 844px; /* iPhone 12/13 Pro height */
+             }
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .task-item.completed {
+            text-decoration: line-through;
+            color: #9ca3af;
+        }
+        .task-item.missed {
+            text-decoration: line-through;
+            color: #fda4af;
+        }
+        .tab-active {
+            color: #3b82f6;
+            font-weight: 600;
+        }
+        .stat-bar-fill {
+            transition: width 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 flex items-center justify-center p-4">
+
+    <div class="ios-app-container w-full max-w-md mx-auto bg-gray-50 rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+        <!-- Header -->
+        <header class="p-4 border-b border-gray-200">
+            <h1 class="text-2xl font-bold text-gray-800 text-center">Mi Día Organizado</h1>
+            <p id="current-date" class="text-center text-gray-500 text-sm"></p>
+        </header>
+
+        <!-- Main Content -->
+        <main id="tasks-view" class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar">
+            <!-- Task Input -->
+            <form id="task-form" class="flex items-center gap-2 sticky top-0 bg-gray-50 py-2">
+                <input type="text" id="task-input" placeholder="Añadir nueva tarea..." class="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition" required>
+                <button type="submit" class="bg-blue-500 text-white p-3 rounded-lg hover:bg-blue-600 transition shadow-sm active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                </button>
+            </form>
+
+            <!-- Task List -->
+            <div id="task-list" class="space-y-3">
+                <!-- Tasks will be injected here -->
+            </div>
+            <div id="no-tasks-message" class="hidden text-center text-gray-400 pt-16">
+                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="mx-auto mb-2 text-gray-300"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                <p class="font-medium">¡Todo listo por hoy!</p>
+                <p class="text-sm">Añade una tarea para empezar.</p>
+            </div>
+        </main>
+
+        <!-- Stats View -->
+        <main id="stats-view" class="hidden flex-1 overflow-y-auto p-6 no-scrollbar">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-gray-800">Estadísticas del Mes</h2>
+                <div class="flex items-center gap-4">
+                    <button id="prev-month" class="p-2 rounded-full hover:bg-gray-200 active:scale-90 transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    </button>
+                    <p id="stats-month-year" class="text-center font-semibold text-gray-700 w-32"></p>
+                    <button id="next-month" class="p-2 rounded-full hover:bg-gray-200 active:scale-90 transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
+                </div>
+            </div>
+            <div id="stats-content" class="space-y-6">
+                <!-- Stats will be generated here -->
+            </div>
+             <div id="no-stats-message" class="hidden text-center text-gray-400 pt-20">
+                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="mx-auto mb-2 text-gray-300"><path d="M12 20v-6M12 8v.01M17.67 17.67l-4.24-4.24M6.33 6.33l4.24 4.24M17.66 6.33l-4.24 4.24M6.34 17.67l4.24-4.24"></path><circle cx="12" cy="12" r="10"></circle></svg>
+                <p class="font-medium">No hay datos</p>
+                <p class="text-sm">Completa algunas tareas para ver tus estadísticas.</p>
+            </div>
+        </main>
+
+        <!-- Navigation -->
+        <nav class="flex justify-around p-2 border-t border-gray-200 bg-gray-100/80 backdrop-blur-sm">
+            <button data-view="tasks" class="nav-tab tab-active flex flex-col items-center p-2 rounded-lg transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6.012H3.5a2.5 2.5 0 0 0-2.5 2.5v10a2.5 2.5 0 0 0 2.5 2.5h10a2.5 2.5 0 0 0 2.5-2.5V8.512a2.5 2.5 0 0 0-2.5-2.5z"></path><path d="m20 2-3 3"></path><path d="M16 6h3a2 2 0 0 1 2 2v3"></path><path d="M9 12v6"></path><path d="M12 9v9"></path></svg>
+                <span class="text-xs">Hoy</span>
+            </button>
+            <button data-view="stats" class="nav-tab flex flex-col items-center p-2 rounded-lg text-gray-500 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M18.7 8a5 5 0 0 1-5.7-5.7"></path><path d="M13 13a5 5 0 0 1 5 5v0"></path></svg>
+                <span class="text-xs">Estadísticas</span>
+            </button>
+        </nav>
+    </div>
+
+    <script>
+        const taskForm = document.getElementById('task-form');
+        const taskInput = document.getElementById('task-input');
+        const taskList = document.getElementById('task-list');
+        const noTasksMessage = document.getElementById('no-tasks-message');
+        const currentDateEl = document.getElementById('current-date');
+        
+        // Views
+        const views = {
+            tasks: document.getElementById('tasks-view'),
+            stats: document.getElementById('stats-view'),
+        };
+        const navTabs = document.querySelectorAll('.nav-tab');
+
+        // Stats elements
+        const statsContent = document.getElementById('stats-content');
+        const noStatsMessage = document.getElementById('no-stats-message');
+        const statsMonthYearEl = document.getElementById('stats-month-year');
+        const prevMonthBtn = document.getElementById('prev-month');
+        const nextMonthBtn = document.getElementById('next-month');
+        
+        let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+        let statsDate = new Date();
+
+        // --- Date Formatting ---
+        function getTodayString() {
+            const today = new Date();
+            return today.toISOString().split('T')[0];
+        }
+
+        function formatDate(date) {
+            return date.toLocaleDateString('es-ES', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+        currentDateEl.textContent = formatDate(new Date());
+
+        // --- Task Management ---
+        function saveTasks() {
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+        }
+
+        function renderTasks() {
+            const todayString = getTodayString();
+            const todayTasks = tasks.filter(task => task.date === todayString);
+
+            taskList.innerHTML = '';
+
+            if (todayTasks.length === 0) {
+                noTasksMessage.classList.remove('hidden');
+            } else {
+                noTasksMessage.classList.add('hidden');
+                todayTasks.forEach(task => {
+                    const taskElement = document.createElement('div');
+                    taskElement.className = `task-item bg-white p-3 rounded-lg shadow-sm flex items-center gap-3 transition-all transform active:scale-[0.98] ${task.status}`;
+                    taskElement.dataset.id = task.id;
+
+                    let statusIcon = '';
+                    let actionButtons = `
+                        <button class="complete-btn p-2 rounded-full bg-green-100 text-green-600 hover:bg-green-200">
+                           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        </button>
+                        <button class="miss-btn p-2 rounded-full bg-red-100 text-red-600 hover:bg-red-200">
+                           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        </button>
+                    `;
+
+                    if (task.status === 'completed') {
+                        statusIcon = `<div class="p-1 rounded-full bg-green-500 text-white"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></div>`;
+                        actionButtons = '';
+                    } else if (task.status === 'missed') {
+                        statusIcon = `<div class="p-1 rounded-full bg-red-500 text-white"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></div>`;
+                        actionButtons = '';
+                    }
+
+                    taskElement.innerHTML = `
+                        ${statusIcon}
+                        <p class="flex-1">${task.text}</p>
+                        <div class="flex items-center gap-2">
+                           ${actionButtons}
+                            <button class="calendar-btn p-2 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200" title="Añadir al calendario">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><line x1="12" y1="14" x2="12" y2="18"></line><line x1="10" y1="16" x2="14" y2="16"></line></svg>
+                            </button>
+                        </div>
+                    `;
+                    taskList.appendChild(taskElement);
+                });
+            }
+        }
+        
+        taskForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const taskText = taskInput.value.trim();
+            if (taskText) {
+                const newTask = {
+                    id: Date.now(),
+                    text: taskText,
+                    status: 'pending', // pending, completed, missed
+                    date: getTodayString()
+                };
+                tasks.push(newTask);
+                saveTasks();
+                renderTasks();
+                taskInput.value = '';
+            }
+        });
+        
+        taskList.addEventListener('click', e => {
+            const target = e.target.closest('button');
+            if (!target) return;
+            
+            const taskElement = target.closest('.task-item');
+            const taskId = Number(taskElement.dataset.id);
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            if (target.classList.contains('complete-btn')) {
+                task.status = 'completed';
+            } else if (target.classList.contains('miss-btn')) {
+                task.status = 'missed';
+            } else if (target.classList.contains('calendar-btn')) {
+                generateAndDownloadICS(task);
+                return;
+            }
+            
+            saveTasks();
+            renderTasks();
+        });
+
+        // --- View Switching ---
+        navTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const viewName = tab.dataset.view;
+                
+                Object.values(views).forEach(view => view.classList.add('hidden'));
+                views[viewName].classList.remove('hidden');
+
+                navTabs.forEach(t => t.classList.remove('tab-active', 'text-gray-500'));
+                navTabs.forEach(t => {
+                   if(t.dataset.view === viewName) {
+                       t.classList.add('tab-active');
+                   } else {
+                       t.classList.add('text-gray-500');
+                   }
+                });
+
+                if (viewName === 'stats') {
+                    renderStats();
+                }
+            });
+        });
+        
+        // --- Statistics Logic ---
+        function renderStats() {
+            const year = statsDate.getFullYear();
+            const month = statsDate.getMonth();
+
+            const monthName = statsDate.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+            statsMonthYearEl.textContent = monthName.charAt(0).toUpperCase() + monthName.slice(1);
+            
+            const monthTasks = tasks.filter(task => {
+                const taskDate = new Date(task.date);
+                return taskDate.getFullYear() === year && taskDate.getMonth() === month;
+            });
+
+            const completed = monthTasks.filter(t => t.status === 'completed').length;
+            const missed = monthTasks.filter(t => t.status === 'missed').length;
+            const total = completed + missed;
+
+            if (total === 0) {
+                statsContent.innerHTML = '';
+                noStatsMessage.classList.remove('hidden');
+                return;
+            }
+            noStatsMessage.classList.add('hidden');
+
+            const completedPercent = total > 0 ? (completed / total) * 100 : 0;
+            const missedPercent = total > 0 ? (missed / total) * 100 : 0;
+
+            statsContent.innerHTML = `
+                <div class="bg-white p-4 rounded-lg shadow-sm">
+                    <div class="flex justify-between items-baseline mb-2">
+                        <h3 class="font-semibold text-gray-700">Resumen General</h3>
+                        <p class="text-sm text-gray-500">${total} Tareas</p>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-sm font-medium text-green-600">Completadas</span>
+                                <span class="text-sm font-medium text-green-600">${completed} (${completedPercent.toFixed(0)}%)</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                <div class="bg-green-500 h-2.5 rounded-full stat-bar-fill" style="width: ${completedPercent}%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-sm font-medium text-red-600">No Completadas</span>
+                                <span class="text-sm font-medium text-red-600">${missed} (${missedPercent.toFixed(0)}%)</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                <div class="bg-red-500 h-2.5 rounded-full stat-bar-fill" style="width: ${missedPercent}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        prevMonthBtn.addEventListener('click', () => {
+            statsDate.setMonth(statsDate.getMonth() - 1);
+            renderStats();
+        });
+
+        nextMonthBtn.addEventListener('click', () => {
+            statsDate.setMonth(statsDate.getMonth() + 1);
+            renderStats();
+        });
+
+        // --- Calendar Integration (.ics file generation) ---
+        function generateAndDownloadICS(task) {
+            const cal = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//YourAppName//EN',
+                'BEGIN:VEVENT',
+                `UID:${task.id}@yourapp.com`,
+                `DTSTAMP:${new Date().toISOString().replace(/[-:.]/g, '')}Z`,
+                `DTSTART;VALUE=DATE:${task.date.replace(/-/g, '')}`,
+                `SUMMARY:${task.text}`,
+                'END:VEVENT',
+                'END:VCALENDAR'
+            ].join('\n');
+
+            const blob = new Blob([cal], { type: 'text/calendar' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${task.text.replace(/\s+/g, '_')}.ics`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Initial render
+        renderTasks();
+    </script>
+</body>
+</html>
